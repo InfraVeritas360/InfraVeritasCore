@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InfraVeritas Core</title>
+
+<style>
+:root{
+--bg:#020617;
+--panel:#ffffff;
+--text:#0f172a;
+--muted:#64748b;
+--accent:#22c55e;
+--glass:rgba(255,255,255,0.75);
+--border:#e2e8f0;
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+}
+
+body{margin:0;font-family:var(--font);background:radial-gradient(circle at top,#020617,#0f172a);}
+
+/* HERO */
+.hero{text-align:center;padding:100px 20px;color:#fff;}
+.hero h1{font-size:56px;font-weight:900;}
+.hero p{color:#cbd5f5;max-width:700px;margin:auto;}
+.hero button{margin-top:20px;padding:14px 24px;border:none;border-radius:10px;background:#22c55e;color:#fff;font-weight:700;cursor:pointer;}
+
+.value-strip{display:flex;justify-content:center;gap:30px;color:#94a3b8;padding:15px;flex-wrap:wrap;}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:2fr 1.2fr;gap:30px;max-width:1400px;margin:50px auto;padding:0 20px;}
+.card{background:#fff;border-radius:16px;padding:30px;color:#000;box-shadow:0 20px 40px rgba(0,0,0,0.2);margin-bottom:30px;}
+.infographic{background:linear-gradient(135deg,#020617,#1e293b);color:#fff;}
+.service-row{display:grid;grid-template-columns:3fr 1fr;padding:15px;border-bottom:1px solid #eee;}
+.service-row:hover{background:#f1f5f9;}
+
+input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #ccc;}
+
+.cart{position:sticky;top:30px;background:var(--glass);backdrop-filter:blur(10px);border-radius:16px;padding:20px;color:#000;}
+.total{font-size:34px;font-weight:900;}
+.btn{width:100%;padding:16px;background:#0f172a;color:#fff;border:none;border-radius:10px;font-weight:700;}
+
+.progress-bg{height:8px;background:#e2e8f0;border-radius:10px;}
+.progress-fill{height:100%;background:#22c55e;width:0%;}
+
+@media(max-width:1024px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<section class="hero">
+<h1>InfraVeritas</h1>
+<p>Transform unstructured IT environments into fully visible, controlled, and enterprise-grade infrastructure</p>
+<button onclick="document.getElementById('userInputField').scrollIntoView({behavior:'smooth'})">
+Start Infra Assessment
+</button>
+</section>
+
+<div class="value-strip">
+<div>No-Cost Site Survey</div>
+<div>36-Month Engagement</div>
+<div>Audit-Ready Visibility</div>
+</div>
+
+<div class="layout">
+
+<!-- LEFT -->
+<div>
+
+<div class="card infographic">
+<h2>Transformation</h2>
+<ul>
+<li>No visibility → Full visibility</li>
+<li>Cable mess → Structured infra</li>
+<li>Unknown risks → Risk heatmap</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Scale</h3>
+<label>Users</label>
+<input type="number" id="userInputField" value="200" oninput="renderApp()">
+<label>Locations</label>
+<input type="number" id="locationInputField" value="5" oninput="renderApp()">
+</div>
+
+<div class="card">
+<h3>Progress</h3>
+<div class="progress-bg">
+<div id="progressFill" class="progress-fill"></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Services</h3>
+<div id="catalogContainer"></div>
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="cart">
+<h3>Commercial</h3>
+<div id="cartItemsContainer"></div>
+<h2 class="total" id="grandTotalText">₹0</h2>
+
+<label><input type="checkbox" id="gstToggleCheckbox" onchange="renderApp()"> Apply GST 18%</label>
+<input type="email" id="referredByInputField" placeholder="partner email" oninput="toggleExportAbility()">
+
+<button class="btn" id="actionExportBtn" disabled onclick="window.print()">Export PDF</button>
+</div>
+
+</div>
+
+<script>
+
+/* ===== FULL ORIGINAL ENGINE ===== */
+
+const catalogData={
+"Asset Discovery":[
+{id:"a1",name:"Physical Asset Survey",baseRate:130},
+{id:"a2",name:"QR / Barcode Tagging",baseRate:25},
+{id:"a3",name:"RFID Tagging",baseRate:85}
+],
+"Network":[
+{id:"n1",name:"Node Port Mapping",baseRate:130},
+{id:"n2",name:"VLAN Validation",baseRate:1500},
+{id:"n3",name:"IP Mapping",baseRate:2200}
+]
+};
+
+let selectedQuantities={};
+
+function init(){
+let container=document.getElementById("catalogContainer");
+
+let qtyOptions=[0,1,2,5,10,20,50,100];
+
+for(let [cat,services] of Object.entries(catalogData)){
+let html=`<h4>${cat}</h4>`;
+services.forEach(s=>{
+selectedQuantities[s.id]={qty:0,sMeta:s};
+
+html+=`
+<div class="service-row">
+<div>${s.name} (₹${s.baseRate})</div>
+<select onchange="modifyCartQty('${s.id}',this.value)">
+${qtyOptions.map(q=>`<option value="${q}">${q}</option>`).join("")}
+</select>
+</div>`;
+});
+container.innerHTML+=html;
+}
+
+renderApp();
+}
+
+function modifyCartQty(id,val){
+selectedQuantities[id].qty=parseInt(val)||0;
+renderApp();
+}
+
+function renderApp(){
+
+let users=parseInt(userInputField.value)||50;
+let locations=parseInt(locationInputField.value)||1;
+let gst=gstToggleCheckbox.checked;
+
+let scaleFactor=1;
+if(users>=250)scaleFactor=1.25;
+if(users>=500)scaleFactor=1.45;
+if(users>=1000)scaleFactor=1.85;
+if(users>=2000)scaleFactor=2.3;
+
+let subtotal=0;
+let html="";
+
+/* setup fee */
+let setup=5000;
+if(users>50)setup=12000;
+if(users>=1000)setup=25000;
+if(users>=2000)setup=45000;
+
+subtotal+=setup;
+
+html+=`<div>Platform Setup: ₹${setup}</div>`;
+
+for(let k in selectedQuantities){
+let item=selectedQuantities[k];
+
+if(item.qty>0){
+
+let base=item.sMeta.baseRate;
+let raw=base*item.qty*scaleFactor;
+
+/* discount */
+let disc=Math.min(Math.floor(item.qty/50)*3,30);
+let final=raw*(1-disc/100);
+
+subtotal+=final;
+
+html+=`<div>${item.sMeta.name} - ₹${Math.round(final)} (${disc}% save)</div>`;
+}
+}
+
+let total=subtotal;
+if(gst){
+total=subtotal*1.18;
+}
+
+cartItemsContainer.innerHTML=html;
+grandTotalText.innerText="₹"+Math.round(total);
+
+/* progress */
+let totalItems=Object.keys(selectedQuantities).length;
+let selected=Object.values(selectedQuantities).filter(v=>v.qty>0).length;
+progressFill.style.width=(selected/totalItems*100)+"%";
+
+toggleExportAbility();
+}
+
+function toggleExportAbility(){
+let email=referredByInputField.value;
+let valid=/^[^ ]+@[^ ]+\.[a-z]{2,3}$/.test(email);
+actionExportBtn.disabled=!valid;
+}
+
+init();
+
+</script>
+
+</body>
+</html>
+``
+
